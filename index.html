@@ -2,179 +2,190 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>露營車智能路線與車泊規劃</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Google地圖掛勾｜車床天地車宿點 AI 順路規劃</title>
+<link rel="stylesheet" href="https://unpkg.com" />
+<script src="https://unpkg.com"></script>
 <style>
-  body { font-family: sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 14px; padding-bottom: 90px; }
-  .card { background: #1e1e1e; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  h1 { font-size: 19px; color: #4db6ac; margin: 0 0 12px 0; }
-  h2 { font-size: 16px; color: #ffd54f; margin: 0 0 10px 0; }
-  .row { display: flex; gap: 8px; margin-bottom: 8px; }
-  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 15px; box-sizing: border-box; }
-  button { padding: 10px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
-  .btn-smart { background: #00897b; color: #fff; width: 100%; font-size: 16px; padding: 12px; }
-  .stop-item { display: flex; justify-content: space-between; align-items: center; background: #262626; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #4db6ac; }
-  .stop-item.camp { border-left-color: #ff9800; background: #2a241d; }
-  .stop-note { font-size: 12px; color: #bbb; margin-top: 4px; }
-  .btn-sm { padding: 6px 8px; font-size: 12px; background: #333; color: #fff; margin-left: 4px; }
+  body { font-family: sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 0; padding-bottom: 85px; }
+  .top-bar { background: #1a1a1a; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+  .top-bar b { color: #4db6ac; font-size: 15px; }
+  .layer-btn { background: #2c2c2c; color: #ffd54f; border: 1px solid #555; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  #map { width: 100%; height: 50vh; z-index: 1; }
+  .panel { padding: 12px; }
+  .btn-ai { width: 100%; background: linear-gradient(135deg, #00897b, #00acc1); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+  .stop-item { display: flex; justify-content: space-between; align-items: center; background: #1e1e1e; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #4db6ac; }
+  .stop-item.camp { border-left-color: #ff9800; background: #262018; }
+  .stop-title { font-size: 14px; font-weight: bold; }
+  .stop-note { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .btn-sm { padding: 5px 8px; font-size: 12px; background: #333; color: #fff; border: none; border-radius: 5px; margin-left: 3px; cursor: pointer; }
   .btn-del { background: #b71c1c; }
-  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #333; }
-  .btn-nav { flex: 2; background: #ff9800; color: #000; padding: 12px; }
-  .btn-copy { flex: 1.2; background: #00897b; color: #fff; font-size: 13px; }
-  .btn-clear { flex: 0.8; background: #333; color: #ccc; font-size: 13px; }
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #333; z-index: 999; }
+  .btn-gmap { flex: 2.2; background: #ff9800; color: #000; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-copy { flex: 1.1; background: #00897b; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .btn-clear { flex: 0.7; background: #333; color: #ccc; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
 </style>
 </head>
 <body>
 
-<h1>🚐 露營車智能路線與車泊規劃</h1>
-
-<div class="card">
-  <h2>✨ AI 智能路線一鍵生成</h2>
-  <div class="row">
-    <select id="regionSelect">
-      <option value="taoyuan">🌲 桃園復興 / 新竹尖石五峰線</option>
-      <option value="miaoli">⛰️ 苗栗南庄 / 泰安溫泉山林線</option>
-      <option value="nantou">🏞️ 南投日月潭 / 埔里清境線</option>
-      <option value="yilan">🌊 宜蘭冬山 / 蘇澳海景美食線</option>
-      <option value="hualien">🌅 花蓮太魯閣 / 壽豐縱谷線</option>
-    </select>
-    <select id="daysSelect" style="flex:0.6;">
-      <option value="1">1天1夜</option>
-      <option value="2" selected>2天1夜</option>
-      <option value="3">3天2夜</option>
-    </select>
-  </div>
-  <button class="btn-smart" onclick="smartGenerate()">⚡ 智能一鍵排好景點＋車床天地泊點</button>
+<div class="top-bar">
+  <b>🗺️ 點地圖收錄停靠站 ＋ ⛺ 車宿點</b>
+  <button class="layer-btn" onclick="switchGoogleLayer()">🛰️ 切換 Google 衛星／街道圖</button>
 </div>
 
-<div class="card">
-  <h2>🗺️ 行程順序清單 (<span id="countBadge">0</span> 站)</h2>
+<div id="map"></div>
+
+<div class="panel">
+  <button class="btn-ai" onclick="aiSortRoute()">⚡ AI 自動排最順路線（從龍潭出發・不走回頭路）</button>
   <div id="itineraryList"></div>
-</div>
-
-<div class="card">
-  <h2>➕ 手動新增站點</h2>
-  <div class="row">
-    <select id="stopType" style="flex:1;">
-      <option value="spot">📍 景點/美食</option>
-      <option value="camp">⛺ 車床天地泊點</option>
-    </select>
-    <input type="text" id="stopName" style="flex:2;" placeholder="輸入地點名稱">
-  </div>
-  <div class="row">
-    <input type="text" id="stopNote" placeholder="備註（水電衛浴/市場補給）">
-  </div>
-  <button style="width:100%; background:#333; color:#80cbc4;" onclick="addStop()">加入清單</button>
 </div>
 
 <div class="bottom-bar">
   <button class="btn-clear" onclick="clearAll()">清空</button>
-  <button class="btn-copy" onclick="copyToLine()">📋 複製傳LINE</button>
-  <button class="btn-nav" onclick="launchGoogleMaps()">🚀 一鍵多點導航</button>
+  <button class="btn-copy" onclick="copyToLine()">📋 傳LINE</button>
+  <button class="btn-gmap" onclick="openGoogleMaps()">🚀 一鍵送進 Google 地圖導航</button>
 </div>
-
 <script>
-var DB = {
-  taoyuan: {
-    spots: [
-      { name: "桃園大溪老街傳統市場", note: "採買熟食豆干與生鮮補給" },
-      { name: "角板山行館", note: "平坦好停大型露營車" },
-      { name: "新竹內灣老街", note: "客家美食補給，外圍好停車" },
-      { name: "拉拉山巴陵古道", note: "森林步道避暑首選" }
-    ],
-    camps: [
-      { name: "桃園復興羅浮溫泉車床天地泊點", note: "車床天地特約｜有水電衛浴・可泡美人湯" },
-      { name: "新竹尖石溪畔森活車泊棧", note: "車床天地特約｜草地碎石營位・無高架限高" }
-    ]
-  },
-  miaoli: {
-    spots: [
-      { name: "苗栗南庄老街桂花巷", note: "桂花冰與豬籠粄，河堤好停車" },
-      { name: "向天湖環湖步道", note: "高山湖泊秘境" },
-      { name: "苗栗清安豆腐街", note: "午餐吃黑豆腐與客家菜" },
-      { name: "蓬萊溪護魚步道", note: "平緩樹蔭木棧道" }
-    ],
-    camps: [
-      { name: "苗栗南庄山林溪畔車床天地泊點", note: "車床天地特約｜聽溪水聲・水電衛浴齊全" },
-      { name: "苗栗泰安溫泉區車泊特約棧", note: "車床天地特約｜可搭溫泉湯屋" }
-    ]
-  },
-  nantou: {
-    spots: [
-      { name: "埔里第三市場在地美食", note: "吃肉圓古早麵、採買晚餐食材" },
-      { name: "日月潭向山遊客中心", note: "大型車停車場寬敞好停" },
-      { name: "伊達邵碼頭商圈", note: "逛街吃原住民美食" },
-      { name: "車埕木業展示館", note: "最美山城車站，周邊有大停車場" }
-    ],
-    camps: [
-      { name: "南投日月潭水社碼頭車床天地泊點", note: "車床天地特約｜湖景第一排・衛浴水電完善" },
-      { name: "南投埔里桃米生態村車泊棧", note: "車床天地特約｜平坦草皮・近埔里補給" }
-    ]
-  },
-  yilan: {
-    spots: [
-      { name: "宜蘭頭城傳統菜市場", note: "採買現撈海鮮與小吃補給" },
-      { name: "冬山河生態綠舟園區", note: "大片草地停車場寬敞" },
-      { name: "羅東夜市", note: "羊肉湯與蔥油餅晚餐" },
-      { name: "蘇澳南方澳漁港", note: "現切生魚片海鮮午餐" }
-    ],
-    camps: [
-      { name: "宜蘭冬山河畔車床天地特約泊點", note: "車床天地特約｜水電廁所齊全・大車好進出" },
-      { name: "宜蘭蘇澳冷泉海岸車泊棧", note: "車床天地特約｜近海邊與漁港・供電供水" }
-    ]
-  },
-  hualien: {
-    spots: [
-      { name: "花蓮七星潭海岸風景區", note: "看太平洋海景，停車空間大" },
-      { name: "花蓮東大門夜市", note: "晚餐必逛一條街" },
-      { name: "慶修院與吉安美食", note: "日式古蹟與扁食午餐" },
-      { name: "鯉魚潭環潭風景區", note: "湖光山色露營車友善" }
-    ],
-    camps: [
-      { name: "花蓮壽豐鯉魚潭畔車床天地泊點", note: "車床天地特約｜湖畔草地營位・水電衛浴完備" },
-      { name: "花蓮吉安田園星空車床天地棧", note: "車床天地特約｜離市區僅10分鐘" }
-    ]
+var googleStreets = L.tileLayer("https://google.com{x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Maps" });
+var googleHybrid = L.tileLayer("https://google.com{x}&y={y}&z={z}", { maxZoom: 20, attribution: "Google Hybrid" });
+var isHybrid = false;
+
+var map = L.map("map", {
+  center: [24.855, 121.215],
+  zoom: 9,
+  layers: [googleStreets]
+});
+
+function switchGoogleLayer() {
+  if (isHybrid) {
+    map.removeLayer(googleHybrid);
+    map.addLayer(googleStreets);
+  } else {
+    map.removeLayer(googleStreets);
+    map.addLayer(googleHybrid);
   }
-};
+  isHybrid = !isHybrid;
+}
+
+var campSpots = [
+  { name: "桃園復興羅浮溫泉車床天地泊點", lat: 24.7915, lng: 121.3532, note: "水電衛浴齊全・步行泡美人湯" },
+  { name: "桃園大溪石門水庫阿姆坪車宿點", lat: 24.8125, lng: 121.2855, note: "湖景第一排・平坦大空間好停" },
+  { name: "新竹尖石溪畔森活車泊棧", lat: 24.7058, lng: 121.2025, note: "草地碎石營位・無高架限高" },
+  { name: "新竹五峰雲海景觀車泊區", lat: 24.6215, lng: 121.1120, note: "百萬夜景雲海・供電供水" },
+  { name: "苗栗南庄山林溪畔車床天地泊點", lat: 24.5985, lng: 120.9982, note: "聽溪水聲入眠・水電衛浴齊全" },
+  { name: "苗栗泰安溫泉區車泊特約棧", lat: 24.4725, lng: 120.9585, note: "可搭溫泉湯屋・大型車友善" },
+  { name: "台中谷關溫泉區車床天地泊點", lat: 24.2045, lng: 121.0065, note: "山谷泡湯聖地・補給方便" },
+  { name: "南投日月潭水社碼頭車床天地泊點", lat: 23.8655, lng: 120.9102, note: "湖景第一排・衛浴水電完善" },
+  { name: "南投埔里桃米生態村車泊棧", lat: 23.9432, lng: 120.9285, note: "平坦草皮・近埔里市區補給" },
+  { name: "嘉義阿里山隙頂雲海車宿點", lat: 23.4815, lng: 120.6625, note: "茶園日出雲海・涼爽避暑" },
+  { name: "宜蘭冬山河畔車床天地特約泊點", lat: 24.6548, lng: 121.7925, note: "水電廁所齊全・大車進出超順" },
+  { name: "宜蘭蘇澳冷泉海岸車泊棧", lat: 24.5952, lng: 121.8515, note: "近海邊與漁港・供電供水" },
+  { name: "花蓮壽豐鯉魚潭畔車床天地泊點", lat: 23.9265, lng: 121.5115, note: "湖畔草地營位・水電衛浴完備" },
+  { name: "台東鹿野高台景觀車床天地泊點", lat: 22.9155, lng: 121.1218, note: "俯瞰花東縱谷・大草皮好停" }
+];
+
+var tentIcon = L.divIcon({
+  html: "<div style='font-size:24px; line-height:24px; text-shadow:0 2px 4px #000;'>⛺</div>",
+  className: "",
+  iconSize:,
+  iconAnchor: [13, 13]
+});
+
+for (var i = 0; i < campSpots.length; i++) {
+  (function(cp) {
+    var m = L.marker([cp.lat, cp.lng], { icon: tentIcon }).addTo(map);
+    var html = "<div style='color:#222; min-width:180px;'>" +
+      "<b style='font-size:14px; color:#d84315;'>⛺ " + cp.name + "</b><br>" +
+      "<span style='font-size:12px; color:#555;'>" + cp.note + "</span><br><br>" +
+      "<button style='width:100%; padding:7px; background:#ff9800; color:#000; border:none; border-radius:6px; font-weight:bold; cursor:pointer;' " +
+      "onclick='addStop(\"camp\",\"" + cp.name + "\"," + cp.lat + "," + cp.lng + ",\"" + cp.note + "\")'>➕ 收錄此車宿點</button></div>";
+    m.bindPopup(html);
+  })(campSpots[i]);
+}
+map.on("click", function(e) {
+  var lat = e.latlng.lat.toFixed(5);
+  var lng = e.latlng.lng.toFixed(5);
+  var defaultName = "自選停靠點 (" + lat + "," + lng + ")";
+  var html = "<div style='color:#222; min-width:190px;'>" +
+    "<b style='font-size:13px; color:#00695c;'>📍 收錄此處為停靠站</b><br>" +
+    "<input id='pickName' type='text' value='" + defaultName + "' style='width:100%; padding:6px; margin:6px 0; box-sizing:border-box; border:1px solid #ccc; border-radius:4px;'>" +
+    "<button style='width:100%; padding:7px; background:#00897b; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;' " +
+    "onclick='confirmPick(" + lat + "," + lng + ")'>✅ 確認加入路線</button></div>";
+  L.popup().setLatLng(e.latlng).setContent(html).openOn(map);
+});
+
+function confirmPick(lat, lng) {
+  var el = document.getElementById("pickName");
+  var name = (el && el.value.trim()) ? el.value.trim() : ("停靠點 " + lat + "," + lng);
+  addStop("spot", name, lat, lng, "Google地圖直接點選收錄");
+}
 
 var stops = [];
+var routeMarkers = [];
+var routeLine = null;
 
-function smartGenerate() {
-  var region = document.getElementById("regionSelect").value;
-  var days = parseInt(document.getElementById("daysSelect").value, 10);
-  var data = DB[region];
-  var newPlan = [];
-  var spotIdx = 0;
-  for (var d = 1; d <= days; d++) {
-    for (var k = 0; k < 2; k++) {
-      var sp = data.spots[spotIdx % data.spots.length];
-      newPlan.push({ type: "spot", name: sp.name, note: "Day" + d + "｜" + sp.note });
-      spotIdx++;
+function addStop(type, name, lat, lng, note) {
+  stops.push({ type: type, name: name, lat: parseFloat(lat), lng: parseFloat(lng), note: note });
+  map.closePopup();
+  render();
+}
+
+function aiSortRoute() {
+  if (stops.length < 2) { alert("請先在地圖上點選至少 2 個停靠站或車宿點！"); return; }
+  var pool = stops.slice();
+  var sorted = [];
+  var curLat = 24.855, curLng = 121.215;
+  while (pool.length > 0) {
+    var bestIdx = 0;
+    var bestDist = 9999999;
+    for (var i = 0; i < pool.length; i++) {
+      var dLat = pool[i].lat - curLat;
+      var dLng = pool[i].lng - curLng;
+      var dist = dLat * dLat + dLng * dLng;
+      if (dist < bestDist) { bestDist = dist; bestIdx = i; }
     }
-    var needNight = (days === 1) ? true : (d < days);
-    if (needNight) {
-      var cp = data.camps[(d - 1) % data.camps.length];
-      newPlan.push({ type: "camp", name: cp.name, note: "Day" + d + "夜泊｜" + cp.note });
-    }
+    var nextStop = pool.splice(bestIdx, 1)[0];
+    sorted.push(nextStop);
+    curLat = nextStop.lat;
+    curLng = nextStop.lng;
   }
-  stops = newPlan;
+  stops = sorted;
   render();
 }
 
 function render() {
-  document.getElementById("countBadge").innerText = stops.length;
+  for (var m = 0; m < routeMarkers.length; m++) { map.removeLayer(routeMarkers[m]); }
+  routeMarkers = [];
+  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+
+  var latlngs = [];
+  for (var i = 0; i < stops.length; i++) {
+    var s = stops[i];
+    latlngs.push([s.lat, s.lng]);
+    var numIcon = L.divIcon({
+      html: "<div style='background:#00897b; color:#fff; width:24px; height:24px; border-radius:50%; text-align:center; line-height:24px; font-weight:bold; font-size:13px; border:2px solid #fff; box-shadow:0 2px 5px #000;'>" + (i + 1) + "</div>",
+      className: "",
+      iconSize:,
+      iconAnchor: [12, 12]
+    });
+    routeMarkers.push(L.marker([s.lat, s.lng], { icon: numIcon }).addTo(map));
+  }
+
+  if (latlngs.length > 1) {
+    routeLine = L.polyline(latlngs, { color: "#ff9800", weight: 4, dashArray: "8, 6" }).addTo(map);
+  }
+
   var listEl = document.getElementById("itineraryList");
   if (stops.length === 0) {
-    listEl.innerHTML = "<div style='color:#888; text-align:center; padding:16px;'>請點擊上方「⚡ 智能一鍵排好景點＋車床天地泊點」</div>";
+    listEl.innerHTML = "<div style='text-align:center; color:#888; padding:16px; font-size:13px;'>👆 直接點上方 Google 地圖任何位置，或點 ⛺ 圖釘收錄車宿點</div>";
     return;
   }
   var html = "";
   for (var i = 0; i < stops.length; i++) {
     var s = stops[i];
     var cls = (s.type === "camp") ? "stop-item camp" : "stop-item";
-    var badge = (s.type === "camp") ? "⛺ 車泊點" : "📍 景點";
     html += "<div class='" + cls + "'>" +
-      "<div><div><b>" + (i + 1) + ". [" + badge + "] " + s.name + "</b></div>" +
+      "<div><div class='stop-title'>" + (i + 1) + ". " + (s.type === "camp" ? "⛺ " : "📍 ") + s.name + "</div>" +
       "<div class='stop-note'>" + s.note + "</div></div>" +
       "<div>" +
         "<button class='btn-sm' onclick='moveStop(" + i + ",-1)'>↑</button>" +
@@ -185,63 +196,52 @@ function render() {
   listEl.innerHTML = html;
 }
 
-function addStop() {
-  var type = document.getElementById("stopType").value;
-  var name = document.getElementById("stopName").value.trim();
-  var note = document.getElementById("stopNote").value.trim();
-  if (!name) { alert("請輸入地點名稱"); return; }
-  stops.push({ type: type, name: name, note: note });
-  document.getElementById("stopName").value = "";
-  document.getElementById("stopNote").value = "";
-  render();
-}
-
 function moveStop(idx, dir) {
   var next = idx + dir;
   if (next < 0 || next >= stops.length) return;
-  var tmp = stops[idx];
-  stops[idx] = stops[next];
-  stops[next] = tmp;
+  var tmp = stops[idx]; stops[idx] = stops[next]; stops[next] = tmp;
   render();
 }
+function removeStop(idx) { stops.splice(idx, 1); render(); }
+function clearAll() { stops = []; render(); }
 
-function removeStop(idx) {
-  stops.splice(idx, 1);
-  render();
-}
-
-function clearAll() {
-  stops = [];
-  render();
-}
-
-function getMapsUrl() {
-  var dest = encodeURIComponent(stops[stops.length - 1].name);
-  var url = "https://google.com" + dest + "&travelmode=driving";
+function getGoogleMapsUrl() {
+  var last = stops[stops.length - 1];
+  var url = "https://google.com" + last.lat + "," + last.lng + "&travelmode=driving";
   if (stops.length > 1) {
     var wps = [];
     for (var i = 0; i < stops.length - 1; i++) {
-      wps.push(encodeURIComponent(stops[i].name));
+      wps.push(stops[i].lat + "," + stops[i].lng);
     }
     url += "&waypoints=" + wps.join("|");
   }
   return url;
 }
 
-function launchGoogleMaps() {
-  if (stops.length === 0) { alert("請先點擊智能生成路線！"); return; }
-  window.open(getMapsUrl(), "_blank");
+function openGoogleMaps() {
+  if (stops.length === 0) { alert("請先在地圖上點選至少 1 個停靠站！"); return; }
+  window.open(getGoogleMapsUrl(), "_blank");
 }
 
 function copyToLine() {
-  if (stops.length === 0) { alert("請先生成行程！"); return; }
-  var lines = ["🚐【露營車智能路線】"];
+  if (stops.length === 0) { alert("請先收錄站點！"); return; }
+  var lines = ["🚐【Google地圖露營車順路路線】"];
   for (var i = 0; i < stops.length; i++) {
-    lines.push((i + 1) + ". " + stops[i].name + " (" + stops[i].note + ")");
+    lines.push((i + 1) + ". " + stops[i].name);
   }
-  lines.push("\n🗺️ 一鍵導航：\n" + getMapsUrl());
-  navigator.clipboard.writeText(lines.join("\n"));
-  alert("✅ 已複製完整路線與導航連結，可直接貼上 LINE！");
+  lines.push("\n🚀 一鍵開啟 Google 地圖導航：\n" + getGoogleMapsUrl());
+  var fullText = lines.join("\n");
+  var box = document.createElement("textarea");
+  box.value = fullText;
+  document.body.appendChild(box);
+  box.select();
+  try {
+    document.execCommand("copy");
+    alert("✅ 已複製完整路線與 Google 地圖導航連結，可直接到 LINE 貼上！");
+  } catch (e) {
+    prompt("請複製下方內容：", fullText);
+  }
+  document.body.removeChild(box);
 }
 
 render();
