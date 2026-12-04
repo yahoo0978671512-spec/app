@@ -51,9 +51,9 @@ var googleHybrid = L.tileLayer("https://google.com{x}&y={y}&z={z}", { maxZoom: 2
 var isHybrid = false;
 
 var map = L.map("map", {
-  center: [24.855, 121.215],
+  center: L.latLng(24.855, 121.215),
   zoom: 9,
-  layers: [googleStreets]
+  layers: new Array(googleStreets)
 });
 
 function switchGoogleLayer() {
@@ -67,7 +67,7 @@ function switchGoogleLayer() {
   isHybrid = !isHybrid;
 }
 
-var campSpots = [
+var campSpots = new Array(
   { name: "桃園復興羅浮溫泉車床天地泊點", lat: 24.7915, lng: 121.3532, note: "水電衛浴齊全・步行泡美人湯" },
   { name: "桃園大溪石門水庫阿姆坪車宿點", lat: 24.8125, lng: 121.2855, note: "湖景第一排・平坦大空間好停" },
   { name: "新竹尖石溪畔森活車泊棧", lat: 24.7058, lng: 121.2025, note: "草地碎石營位・無高架限高" },
@@ -82,18 +82,18 @@ var campSpots = [
   { name: "宜蘭蘇澳冷泉海岸車泊棧", lat: 24.5952, lng: 121.8515, note: "近海邊與漁港・供電供水" },
   { name: "花蓮壽豐鯉魚潭畔車床天地泊點", lat: 23.9265, lng: 121.5115, note: "湖畔草地營位・水電衛浴完備" },
   { name: "台東鹿野高台景觀車床天地泊點", lat: 22.9155, lng: 121.1218, note: "俯瞰花東縱谷・大草皮好停" }
-];
+);
 
 var tentIcon = L.divIcon({
   html: "<div style='font-size:24px; line-height:24px; text-shadow:0 2px 4px #000;'>⛺</div>",
   className: "",
-  iconSize:,
-  iconAnchor: [13, 13]
+  iconSize: L.point(26, 26),
+  iconAnchor: L.point(13, 13)
 });
 
 for (var i = 0; i < campSpots.length; i++) {
   (function(cp) {
-    var m = L.marker([cp.lat, cp.lng], { icon: tentIcon }).addTo(map);
+    var m = L.marker(L.latLng(cp.lat, cp.lng), { icon: tentIcon }).addTo(map);
     var html = "<div style='color:#222; min-width:180px;'>" +
       "<b style='font-size:14px; color:#d84315;'>⛺ " + cp.name + "</b><br>" +
       "<span style='font-size:12px; color:#555;'>" + cp.note + "</span><br><br>" +
@@ -120,8 +120,8 @@ function confirmPick(lat, lng) {
   addStop("spot", name, lat, lng, "Google地圖直接點選收錄");
 }
 
-var stops = [];
-var routeMarkers = [];
+var stops = new Array();
+var routeMarkers = new Array();
 var routeLine = null;
 
 function addStop(type, name, lat, lng, note) {
@@ -133,7 +133,7 @@ function addStop(type, name, lat, lng, note) {
 function aiSortRoute() {
   if (stops.length < 2) { alert("請先在地圖上點選至少 2 個停靠站或車宿點！"); return; }
   var pool = stops.slice();
-  var sorted = [];
+  var sorted = new Array();
   var curLat = 24.855, curLng = 121.215;
   while (pool.length > 0) {
     var bestIdx = 0;
@@ -144,7 +144,7 @@ function aiSortRoute() {
       var dist = dLat * dLat + dLng * dLng;
       if (dist < bestDist) { bestDist = dist; bestIdx = i; }
     }
-    var nextStop = pool.splice(bestIdx, 1)[0];
+    var nextStop = pool.splice(bestIdx, 1).pop();
     sorted.push(nextStop);
     curLat = nextStop.lat;
     curLng = nextStop.lng;
@@ -155,20 +155,21 @@ function aiSortRoute() {
 
 function render() {
   for (var m = 0; m < routeMarkers.length; m++) { map.removeLayer(routeMarkers[m]); }
-  routeMarkers = [];
+  routeMarkers = new Array();
   if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
 
-  var latlngs = [];
+  var latlngs = new Array();
   for (var i = 0; i < stops.length; i++) {
     var s = stops[i];
-    latlngs.push([s.lat, s.lng]);
+    var pt = L.latLng(s.lat, s.lng);
+    latlngs.push(pt);
     var numIcon = L.divIcon({
       html: "<div style='background:#00897b; color:#fff; width:24px; height:24px; border-radius:50%; text-align:center; line-height:24px; font-weight:bold; font-size:13px; border:2px solid #fff; box-shadow:0 2px 5px #000;'>" + (i + 1) + "</div>",
       className: "",
-      iconSize:,
-      iconAnchor: [12, 12]
+      iconSize: L.point(24, 24),
+      iconAnchor: L.point(12, 12)
     });
-    routeMarkers.push(L.marker([s.lat, s.lng], { icon: numIcon }).addTo(map));
+    routeMarkers.push(L.marker(pt, { icon: numIcon }).addTo(map));
   }
 
   if (latlngs.length > 1) {
@@ -203,13 +204,13 @@ function moveStop(idx, dir) {
   render();
 }
 function removeStop(idx) { stops.splice(idx, 1); render(); }
-function clearAll() { stops = []; render(); }
+function clearAll() { stops = new Array(); render(); }
 
 function getGoogleMapsUrl() {
   var last = stops[stops.length - 1];
   var url = "https://google.com" + last.lat + "," + last.lng + "&travelmode=driving";
   if (stops.length > 1) {
-    var wps = [];
+    var wps = new Array();
     for (var i = 0; i < stops.length - 1; i++) {
       wps.push(stops[i].lat + "," + stops[i].lng);
     }
@@ -225,7 +226,7 @@ function openGoogleMaps() {
 
 function copyToLine() {
   if (stops.length === 0) { alert("請先收錄站點！"); return; }
-  var lines = ["🚐【Google地圖露營車順路路線】"];
+  var lines = new Array("🚐【Google地圖露營車順路路線】");
   for (var i = 0; i < stops.length; i++) {
     lines.push((i + 1) + ". " + stops[i].name);
   }
