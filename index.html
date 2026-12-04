@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>露營車旅遊計畫與一鍵導航</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 14px; padding-bottom: 85px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; color: #4db6ac; }
+  .card { background: #1e1e1e; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  h2 { margin: 0 0 10px 0; font-size: 16px; color: #ffd54f; display: flex; justify-content: space-between; align-items: center; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 15px; }
+  button { padding: 10px 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-add { background: #00897b; color: #fff; width: 100%; }
+  .btn-quick { background: #2c2c2c; color: #80cbc4; border: 1px solid #00897b; font-size: 13px; padding: 6px 10px; margin: 3px 3px 3px 0; display: inline-block; }
+  .stop-item { display: flex; align-items: center; justify-content: space-between; background: #262626; padding: 10px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid #4db6ac; }
+  .stop-item.camp { border-left-color: #ff9800; }
+  .stop-info { flex: 1; padding-right: 8px; }
+  .stop-title { font-size: 15px; font-weight: bold; }
+  .stop-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #004d40; color: #80cbc4; margin-right: 6px; }
+  .stop-tag.camp { background: #e65100; color: #ffe0b2; }
+  .stop-note { font-size: 12px; color: #aaa; margin-top: 3px; }
+  .stop-actions { display: flex; gap: 6px; }
+  .btn-sm { padding: 6px 9px; font-size: 13px; background: #333; color: #fff; border-radius: 6px; }
+  .btn-del { background: #b71c1c; }
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 12px 14px; border-top: 1px solid #333; display: flex; gap: 10px; z-index: 99; }
+  .btn-nav { flex: 2; background: #ff9800; color: #000; font-size: 16px; padding: 13px; border-radius: 10px; box-shadow: 0 2px 8px rgba(255,152,0,0.4); }
+  .btn-clear { flex: 1; background: #333; color: #ccc; font-size: 14px; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🚐 露營車旅遊與泊點導航</h1>
+  <span style="font-size:12px; color:#888;" id="countBadge">共 0 站</span>
+</div>
+
+<!-- 1. 新增景點 / 車床天地泊點 -->
+<div class="card">
+  <h2>➕ 加入行程站點</h2>
+  <div class="row">
+    <select id="stopType" style="flex: 1.1;">
+      <option value="spot">📍 一般景點 / 美食</option>
+      <option value="camp">⛺ 車床天地泊點</option>
+    </select>
+    <input type="text" id="stopName" style="flex: 2;" placeholder="輸入地點名稱或地址">
+  </div>
+  <div class="row">
+    <input type="text" id="stopNote" placeholder="備註（例如：有水電衛浴 / 必吃午餐 / 限高2.2m）">
+  </div>
+  <button class="btn-add" onclick="addStop()">加入旅遊路線清單</button>
+
+  <!-- 快速點選常用範例泊點與順路景點 -->
+  <div style="margin-top: 10px;">
+    <div style="font-size: 12px; color: #aaa; margin-bottom: 4px;">⚡ 一鍵加入精選車泊點／順路點（可自行修改）：</div>
+    <button class="btn-quick" onclick="quickAdd('camp', '宜蘭冬山河生態綠舟車泊區', '車床天地特約點・水電衛浴齊全')">⛺ 冬山河車泊點</button>
+    <button class="btn-quick" onclick="quickAdd('camp', '苗栗南庄山林溪畔車泊棧', '車床天地特約點・近老街溪水')">⛺ 南庄車泊點</button>
+    <button class="btn-quick" onclick="quickAdd('camp', '南投日月潭水社碼頭車泊區', '車床天地特約點・湖景第一排')">⛺ 日月潭車泊點</button>
+    <button class="btn-quick" onclick="quickAdd('spot', '在地傳統菜市場採買', '補給食材與生鮮')">📍 順路菜市場</button>
+  </div>
+</div>
+
+<!-- 2. 路線順序清單 -->
+<div class="card">
+  <h2>🗺️ 行程順序清單 <span style="font-size:12px; color:#aaa; font-weight:normal;">(起點預設：手機目前GPS位置)</span></h2>
+  <div id="itineraryList"></div>
+</div>
+
+<!-- 3. 底部一鍵開啟 Google 地圖多點導航 -->
+<div class="bottom-bar">
+  <button class="btn-clear" onclick="clearAll()">清空重排</button>
+  <button class="btn-nav" onclick="launchGoogleMaps()">🚀 一鍵規劃多點導航</button>
+</div>
+
+<script>
+// 讀取手機本地儲存的行程資料（重開App不會不見）
+let stops = JSON.parse(localStorage.getItem('rv_trip_stops') || '[]');
+
+function saveAndRender() {
+  localStorage.setItem('rv_trip_stops', JSON.stringify(stops));
+  document.getElementById('countBadge').innerText = `共 ${stops.length} 站`;
+  const listEl = document.getElementById('itineraryList');
+  if (stops.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center; color:#777; padding:20px 0; font-size:14px;">尚未加入任何景點或車泊點<br>請在上方輸入或點選快速加入按鈕</div>`;
+    return;
+  }
+  listEl.innerHTML = stops.map((s, idx) => `
+    <div class="stop-item ${s.type === 'camp' ? 'camp' : ''}">
+      <div class="stop-info">
+        <div class="stop-title">
+          <span class="stop-tag ${s.type === 'camp' ? 'camp' : ''}">${s.type === 'camp' ? '⛺ 車泊點' : '📍 景點'}</span>
+          ${idx + 1}. ${s.name}
+        </div>
+        ${s.note ? `<div class="stop-note">📝 ${s.note}</div>` : ''}
+      </div>
+      <div class="stop-actions">
+        <button class="btn-sm" onclick="moveStop(${idx}, -1)" title="上移">↑</button>
+        <button class="btn-sm" onclick="moveStop(${idx}, 1)" title="下移">↓</button>
+        <button class="btn-sm btn-del" onclick="removeStop(${idx})" title="刪除">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addStop() {
+  const type = document.getElementById('stopType').value;
+  const name = document.getElementById('stopName').value.trim();
+  const note = document.getElementById('stopNote').value.trim();
+  if (!name) { alert('請輸入景點或車床天地泊點名稱！'); return; }
+  stops.push({ type, name, note });
+  document.getElementById('stopName').value = '';
+  document.getElementById('stopNote').value = '';
+  saveAndRender();
+}
+
+function quickAdd(type, name, note) {
+  stops.push({ type, name, note });
+  saveAndRender();
+}
+
+function moveStop(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= stops.length) return;
+  const temp = stops[idx];
+  stops[idx] = stops[newIdx];
+  stops[newIdx] = temp;
+  saveAndRender();
+}
+
+function removeStop(idx) {
+  stops.splice(idx, 1);
+  saveAndRender();
+}
+
+function clearAll() {
+  if (stops.length === 0) return;
+  if (confirm('確定要清空目前所有規劃的站點嗎？')) {
+    stops = [];
+    saveAndRender();
+  }
+}
+
+// 核心功能：自動把「目前位置 -> 中途景點1 -> 中途景點2 -> 終點車泊區」串成 Google 地圖多點導航網址
+function launchGoogleMaps() {
+  if (stops.length === 0) {
+    alert('請先加入至少 1 個景點或車床天地泊點！');
+    return;
+  }
+  const dest = encodeURIComponent(stops[stops.length - 1].name);
+  let url = `https://google.com{dest}&travelmode=driving`;
+
+  if (stops.length > 1) {
+    const waypoints = stops.slice(0, stops.length - 1)
+      .map(s => encodeURIComponent(s.name))
+      .join('|');
+    url += `&waypoints=${waypoints}`;
+  }
+  window.open(url, '_blank');
+}
+
+saveAndRender();
+</script>
+</body>
+</html>
