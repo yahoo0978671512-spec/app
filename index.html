@@ -2,301 +2,249 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>露營車智能路線與車泊規劃</title>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 14px; padding-bottom: 90px; }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  h1 { font-size: 19px; margin: 0; color: #4db6ac; }
-  .card { background: #1e1e1e; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-  h2 { margin: 0 0 10px 0; font-size: 16px; color: #ffd54f; display: flex; justify-content: space-between; align-items: center; }
+  body { font-family: sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 14px; padding-bottom: 90px; }
+  .card { background: #1e1e1e; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  h1 { font-size: 19px; color: #4db6ac; margin: 0 0 12px 0; }
+  h2 { font-size: 16px; color: #ffd54f; margin: 0 0 10px 0; }
   .row { display: flex; gap: 8px; margin-bottom: 8px; }
-  input, select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 15px; }
-  button { padding: 10px 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
-  .btn-smart { background: linear-gradient(135deg, #00897b, #00acc1); color: #fff; width: 100%; font-size: 16px; padding: 12px; box-shadow: 0 3px 10px rgba(0,172,193,0.3); }
-  .btn-add { background: #2c2c2c; color: #80cbc4; border: 1px solid #00897b; width: 100%; }
-  .stop-item { display: flex; align-items: center; justify-content: space-between; background: #262626; padding: 10px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid #4db6ac; }
+  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 15px; box-sizing: border-box; }
+  button { padding: 10px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-smart { background: #00897b; color: #fff; width: 100%; font-size: 16px; padding: 12px; }
+  .stop-item { display: flex; justify-content: space-between; align-items: center; background: #262626; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #4db6ac; }
   .stop-item.camp { border-left-color: #ff9800; background: #2a241d; }
-  .stop-info { flex: 1; padding-right: 8px; }
-  .stop-title { font-size: 15px; font-weight: bold; }
-  .stop-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #004d40; color: #80cbc4; margin-right: 6px; }
-  .stop-tag.camp { background: #e65100; color: #ffe0b2; }
   .stop-note { font-size: 12px; color: #bbb; margin-top: 4px; }
-  .stop-actions { display: flex; gap: 5px; }
-  .btn-sm { padding: 6px 8px; font-size: 12px; background: #333; color: #fff; border-radius: 6px; }
+  .btn-sm { padding: 6px 8px; font-size: 12px; background: #333; color: #fff; margin-left: 4px; }
   .btn-del { background: #b71c1c; }
-  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 10px 12px; border-top: 1px solid #333; display: flex; gap: 8px; z-index: 99; }
-  .btn-nav { flex: 2; background: #ff9800; color: #000; font-size: 15px; padding: 12px; border-radius: 10px; }
-  .btn-copy { flex: 1.2; background: #00897b; color: #fff; font-size: 13px; border-radius: 10px; }
-  .btn-clear { flex: 0.8; background: #333; color: #ccc; font-size: 13px; border-radius: 10px; }
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #333; }
+  .btn-nav { flex: 2; background: #ff9800; color: #000; padding: 12px; }
+  .btn-copy { flex: 1.2; background: #00897b; color: #fff; font-size: 13px; }
+  .btn-clear { flex: 0.8; background: #333; color: #ccc; font-size: 13px; }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>🚐 露營車智能路線與車泊規劃</h1>
-  <span style="font-size:12px; color:#888;" id="countBadge">共 0 站</span>
-</div>
+<h1>🚐 露營車智能路線與車泊規劃</h1>
 
-<div class="card" style="border: 1px solid #00695c;">
-  <h2>✨ AI 智能路線一鍵生成（免自己找點）</h2>
+<div class="card">
+  <h2>✨ AI 智能路線一鍵生成</h2>
   <div class="row">
     <select id="regionSelect">
-      <option value="taoyuan_hsinchu">🌲 桃園復興 / 新竹尖石五峰線</option>
+      <option value="taoyuan">🌲 桃園復興 / 新竹尖石五峰線</option>
       <option value="miaoli">⛰️ 苗栗南庄 / 泰安溫泉山林線</option>
       <option value="nantou">🏞️ 南投日月潭 / 埔里清境線</option>
       <option value="yilan">🌊 宜蘭冬山 / 蘇澳海景美食線</option>
       <option value="hualien">🌅 花蓮太魯閣 / 壽豐縱谷線</option>
     </select>
-    <select id="daysSelect" style="flex: 0.7;">
+    <select id="daysSelect" style="flex:0.6;">
       <option value="1">1天1夜</option>
       <option value="2" selected>2天1夜</option>
       <option value="3">3天2夜</option>
     </select>
   </div>
-  <div class="row">
-    <select id="styleSelect">
-      <option value="food">🍜 順路在地美食＋市場補給優先</option>
-      <option value="scenic">📸 秘境風景＋輕鬆散步優先</option>
-      <option value="relax">♨️ 泡湯放空＋水電齊全大營地</option>
-    </select>
-  </div>
-  <button class="btn-smart" onclick="smartGenerate()">⚡ 智能一鍵排好順路景點＋車床天地泊點</button>
+  <button class="btn-smart" onclick="smartGenerate()">⚡ 智能一鍵排好景點＋車床天地泊點</button>
 </div>
 
 <div class="card">
-  <h2>🗺️ 智能規劃行程表 <span style="font-size:12px; color:#aaa; font-weight:normal;">(起點：目前位置)</span></h2>
+  <h2>🗺️ 行程順序清單 (<span id="countBadge">0</span> 站)</h2>
   <div id="itineraryList"></div>
 </div>
 
-<details class="card">
-  <summary style="color:#80cbc4; font-weight:bold; cursor:pointer;">➕ 手動臨時安插順路景點 / 補給站</summary>
-  <div style="margin-top:10px;">
-    <div class="row">
-      <select id="stopType" style="flex: 1;">
-        <option value="spot">📍 景點/美食</option>
-        <option value="camp">⛺ 車床天地泊點</option>
-      </select>
-      <input type="text" id="stopName" style="flex: 2;" placeholder="輸入地點名稱">
-    </div>
-    <div class="row">
-      <input type="text" id="stopNote" placeholder="備註（例如：買食材 / 限高注意）">
-    </div>
-    <button class="btn-add" onclick="addStop()">加入清單</button>
+<div class="card">
+  <h2>➕ 手動新增站點</h2>
+  <div class="row">
+    <select id="stopType" style="flex:1;">
+      <option value="spot">📍 景點/美食</option>
+      <option value="camp">⛺ 車床天地泊點</option>
+    </select>
+    <input type="text" id="stopName" style="flex:2;" placeholder="輸入地點名稱">
   </div>
-</details>
+  <div class="row">
+    <input type="text" id="stopNote" placeholder="備註（水電衛浴/市場補給）">
+  </div>
+  <button style="width:100%; background:#333; color:#80cbc4;" onclick="addStop()">加入清單</button>
+</div>
 
 <div class="bottom-bar">
   <button class="btn-clear" onclick="clearAll()">清空</button>
   <button class="btn-copy" onclick="copyToLine()">📋 複製傳LINE</button>
   <button class="btn-nav" onclick="launchGoogleMaps()">🚀 一鍵多點導航</button>
 </div>
+
 <script>
-const DB = {
-  taoyuan_hsinchu: {
+var DB = {
+  taoyuan: {
     spots: [
-      { name: "桃園大溪老街傳統市場", note: "上午順路採買熟食、豆干與生鮮補給" },
-      { name: "角板山行館與戰備隧道", note: "平坦好停大型露營車，溪口台地視野佳" },
-      { name: "新竹內灣老街與吊橋", note: "在地客家美食補給，外圍有大型停車場" },
-      { name: "拉拉山巴陵古道生態園區", note: "森林芬多精步道，夏季避暑首選" },
-      { name: "新竹北埔老街擂茶與菜包", note: "古蹟聚落午餐補給站" }
+      { name: "桃園大溪老街傳統市場", note: "採買熟食豆干與生鮮補給" },
+      { name: "角板山行館", note: "平坦好停大型露營車" },
+      { name: "新竹內灣老街", note: "客家美食補給，外圍好停車" },
+      { name: "拉拉山巴陵古道", note: "森林步道避暑首選" }
     ],
     camps: [
-      { name: "桃園復興羅浮溫泉車床天地泊點", note: "⛺ 車床天地特約｜有水電衛浴・步行可泡美人湯" },
-      { name: "新竹尖石溪畔森活車泊棧", note: "⛺ 車床天地特約｜草地碎石營位・無高架限高壓力" },
-      { name: "新竹五峰雲海景觀車泊區", note: "⛺ 車床天地特約｜百萬夜景雲海・供電供水" }
+      { name: "桃園復興羅浮溫泉車床天地泊點", note: "車床天地特約｜有水電衛浴・可泡美人湯" },
+      { name: "新竹尖石溪畔森活車泊棧", note: "車床天地特約｜草地碎石營位・無高架限高" }
     ]
   },
   miaoli: {
     spots: [
-      { name: "苗栗南庄老街桂花巷", note: "必吃豬籠粄與桂花冰，外圍河堤好停車" },
-      { name: "向天湖環湖步道", note: "高山湖泊秘境，沿途山路注意會車" },
-      { name: "苗栗清安豆腐街", note: "午餐必吃黑豆腐與客家小炒" },
-      { name: "蓬萊溪護魚步道", note: "平緩樹蔭木棧道，輕鬆散步約40分鐘" },
-      { name: "大湖酒莊與草莓文化館", note: "大型平面停車場，採買伴手禮補給" }
+      { name: "苗栗南庄老街桂花巷", note: "桂花冰與豬籠粄，河堤好停車" },
+      { name: "向天湖環湖步道", note: "高山湖泊秘境" },
+      { name: "苗栗清安豆腐街", note: "午餐吃黑豆腐與客家菜" },
+      { name: "蓬萊溪護魚步道", note: "平緩樹蔭木棧道" }
     ],
     camps: [
-      { name: "苗栗南庄山林溪畔車床天地泊點", note: "⛺ 車床天地特約｜聽溪水聲入眠・水電衛浴齊全" },
-      { name: "苗栗泰安溫泉區車泊特約棧", note: "⛺ 車床天地特約｜可搭溫泉湯屋・大型車友善" },
-      { name: "苗栗三義木雕村森活車泊點", note: "⛺ 車床天地特約｜近國道交流道・補給超方便" }
+      { name: "苗栗南庄山林溪畔車床天地泊點", note: "車床天地特約｜聽溪水聲・水電衛浴齊全" },
+      { name: "苗栗泰安溫泉區車泊特約棧", note: "車床天地特約｜可搭溫泉湯屋" }
     ]
   },
   nantou: {
     spots: [
-      { name: "埔里第三市場在地美食", note: "必吃肉圓、胡國雄古早麵，順路採買晚餐食材" },
-      { name: "日月潭向山遊客中心", note: "無敵湖景建築，大型車停車場寬敞好停" },
-      { name: "伊達邵碼頭商圈", note: "傍晚逛街吃原住民美食、紅茶補給" },
-      { name: "車埕木業展示館與貯木池", note: "最美山城車站，周邊有大型停車場" },
-      { name: "清境農場青青草原", note: "高海拔避暑看綿羊，建議早點上山避車潮" }
+      { name: "埔里第三市場在地美食", note: "吃肉圓古早麵、採買晚餐食材" },
+      { name: "日月潭向山遊客中心", note: "大型車停車場寬敞好停" },
+      { name: "伊達邵碼頭商圈", note: "逛街吃原住民美食" },
+      { name: "車埕木業展示館", note: "最美山城車站，周邊有大停車場" }
     ],
     camps: [
-      { name: "南投日月潭水社碼頭車床天地泊點", note: "⛺ 車床天地特約｜湖景第一排・衛浴水電完善" },
-      { name: "南投埔里桃米生態村車泊棧", note: "⛺ 車床天地特約｜平坦草皮・近埔里市區補給" },
-      { name: "南投清境高山星空車床天地泊點", note: "⛺ 車床天地特約｜無光害星空・夏季超涼爽" }
+      { name: "南投日月潭水社碼頭車床天地泊點", note: "車床天地特約｜湖景第一排・衛浴水電完善" },
+      { name: "南投埔里桃米生態村車泊棧", note: "車床天地特約｜平坦草皮・近埔里補給" }
     ]
   },
   yilan: {
     spots: [
-      { name: "宜蘭頭城傳統菜市場", note: "早上採買現撈海鮮與在地小吃補給" },
-      { name: "冬山河生態綠舟園區", note: "大片草地與河岸風景，停車場寬敞" },
-      { name: "羅東夜市在地晚餐", note: "羊肉湯、蔥油餅一次滿足" },
-      { name: "蘇澳南方澳漁港海鮮", note: "現切生魚片與海鮮餐廳午餐" },
-      { name: "壯圍沙丘生態園區", note: "看龜山島海景、沿海平坦好開" }
+      { name: "宜蘭頭城傳統菜市場", note: "採買現撈海鮮與小吃補給" },
+      { name: "冬山河生態綠舟園區", note: "大片草地停車場寬敞" },
+      { name: "羅東夜市", note: "羊肉湯與蔥油餅晚餐" },
+      { name: "蘇澳南方澳漁港", note: "現切生魚片海鮮午餐" }
     ],
     camps: [
-      { name: "宜蘭冬山河畔車床天地特約泊點", note: "⛺ 車床天地特約｜水電廁所齊全・大車進出超順" },
-      { name: "宜蘭蘇澳冷泉海岸車泊棧", note: "⛺ 車床天地特約｜近海邊與漁港・供電供水" },
-      { name: "宜蘭員山田園風光車床天地泊點", note: "⛺ 車床天地特約｜安靜田野景觀・衛浴乾淨" }
+      { name: "宜蘭冬山河畔車床天地特約泊點", note: "車床天地特約｜水電廁所齊全・大車好進出" },
+      { name: "宜蘭蘇澳冷泉海岸車泊棧", note: "車床天地特約｜近海邊與漁港・供電供水" }
     ]
   },
   hualien: {
     spots: [
-      { name: "花蓮七星潭海岸風景區", note: "看太平洋日出與疊石，停車空間大" },
-      { name: "花蓮東大門夜市", note: "晚餐必逛一條街，周邊好停車" },
-      { name: "慶修院與吉安在地美食", note: "日式古蹟散步與扁食午餐" },
-      { name: "鯉魚潭環潭風景區", note: "湖光山色踩天鵝船，露營車友善" },
-      { name: "光復糖廠吃冰補給站", note: "縱谷中繼休息站，大型車停車場免費" }
+      { name: "花蓮七星潭海岸風景區", note: "看太平洋海景，停車空間大" },
+      { name: "花蓮東大門夜市", note: "晚餐必逛一條街" },
+      { name: "慶修院與吉安美食", note: "日式古蹟與扁食午餐" },
+      { name: "鯉魚潭環潭風景區", note: "湖光山色露營車友善" }
     ],
     camps: [
-      { name: "花蓮壽豐鯉魚潭畔車床天地泊點", note: "⛺ 車床天地特約｜湖畔草地營位・水電衛浴完備" },
-      { name: "花蓮吉安田園星空車床天地棧", note: "⛺ 車床天地特約｜離市區僅10分鐘・補給超方便" },
-      { name: "花蓮瑞穗溫泉區車床天地泊點", note: "⛺ 車床天地特約｜黃金湯溫泉・環境清幽" }
+      { name: "花蓮壽豐鯉魚潭畔車床天地泊點", note: "車床天地特約｜湖畔草地營位・水電衛浴完備" },
+      { name: "花蓮吉安田園星空車床天地棧", note: "車床天地特約｜離市區僅10分鐘" }
     ]
   }
 };
-let stops = JSON.parse(localStorage.getItem('rv_trip_stops') || '[]');
+
+var stops = [];
 
 function smartGenerate() {
-  const region = document.getElementById('regionSelect').value;
-  const days = parseInt(document.getElementById('daysSelect').value);
-  const style = document.getElementById('styleSelect').value;
-  const data = DB[region];
-  
-  let newPlan = [];
-  let spotPool = [...data.spots];
-  if (style === 'scenic') spotPool.reverse();
-  if (style === 'relax') spotPool.sort(() => Math.random() - 0.5);
-
-  let campPool = [...data.camps];
-  if (style === 'relax') campPool.reverse();
-
-  let spotIdx = 0;
-  for (let d = 1; d <= days; d++) {
-    for (let k = 0; k < 2; k++) {
-      const sp = spotPool[spotIdx % spotPool.length];
-      newPlan.push({ type: 'spot', name: sp.name, note: `【Day${d}】${sp.note}` });
+  var region = document.getElementById("regionSelect").value;
+  var days = parseInt(document.getElementById("daysSelect").value, 10);
+  var data = DB[region];
+  var newPlan = [];
+  var spotIdx = 0;
+  for (var d = 1; d <= days; d++) {
+    for (var k = 0; k < 2; k++) {
+      var sp = data.spots[spotIdx % data.spots.length];
+      newPlan.push({ type: "spot", name: sp.name, note: "Day" + d + "｜" + sp.note });
       spotIdx++;
     }
-    const needNight = (days === 1) ? (d === 1) : (d < days);
+    var needNight = (days === 1) ? true : (d < days);
     if (needNight) {
-      const cp = campPool[(d - 1) % campPool.length];
-      newPlan.push({ type: 'camp', name: cp.name, note: `【Day${d}夜泊】${cp.note}` });
+      var cp = data.camps[(d - 1) % data.camps.length];
+      newPlan.push({ type: "camp", name: cp.name, note: "Day" + d + "夜泊｜" + cp.note });
     }
   }
-
   stops = newPlan;
-  saveAndRender();
+  render();
 }
 
-function saveAndRender() {
-  localStorage.setItem('rv_trip_stops', JSON.stringify(stops));
-  document.getElementById('countBadge').innerText = `共 ${stops.length} 站`;
-  const listEl = document.getElementById('itineraryList');
+function render() {
+  document.getElementById("countBadge").innerText = stops.length;
+  var listEl = document.getElementById("itineraryList");
   if (stops.length === 0) {
-    listEl.innerHTML = `<div style="text-align:center; color:#888; padding:18px 0; font-size:14px;">點擊上方「⚡ 智能一鍵排好順路景點＋車床天地泊點」<br>系統立刻自動為你生成整趟路線！</div>`;
+    listEl.innerHTML = "<div style='color:#888; text-align:center; padding:16px;'>請點擊上方「⚡ 智能一鍵排好景點＋車床天地泊點」</div>";
     return;
   }
-  listEl.innerHTML = stops.map((s, idx) => `
-    <div class="stop-item ${s.type === 'camp' ? 'camp' : ''}">
-      <div class="stop-info">
-        <div class="stop-title">
-          <span class="stop-tag ${s.type === 'camp' ? 'camp' : ''}">${s.type === 'camp' ? '⛺ 車泊點' : '📍 景點'}</span>
-          ${idx + 1}. ${s.name}
-        </div>
-        ${s.note ? `<div class="stop-note">${s.note}</div>` : ''}
-      </div>
-      <div class="stop-actions">
-        <button class="btn-sm" onclick="swapSpot(${idx})" title="一鍵換順路點">🔄</button>
-        <button class="btn-sm" onclick="moveStop(${idx}, -1)" title="上移">↑</button>
-        <button class="btn-sm" onclick="moveStop(${idx}, 1)" title="下移">↓</button>
-        <button class="btn-sm btn-del" onclick="removeStop(${idx})" title="刪除">✕</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function swapSpot(idx) {
-  const region = document.getElementById('regionSelect').value;
-  const data = DB[region];
-  const current = stops[idx];
-  const pool = current.type === 'camp' ? data.camps : data.spots;
-  const candidates = pool.filter(item => item.name !== current.name);
-  if (candidates.length > 0) {
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
-    stops[idx].name = pick.name;
-    stops[idx].note = `【已智能替換】${pick.note}`;
-    saveAndRender();
+  var html = "";
+  for (var i = 0; i < stops.length; i++) {
+    var s = stops[i];
+    var cls = (s.type === "camp") ? "stop-item camp" : "stop-item";
+    var badge = (s.type === "camp") ? "⛺ 車泊點" : "📍 景點";
+    html += "<div class='" + cls + "'>" +
+      "<div><div><b>" + (i + 1) + ". [" + badge + "] " + s.name + "</b></div>" +
+      "<div class='stop-note'>" + s.note + "</div></div>" +
+      "<div>" +
+        "<button class='btn-sm' onclick='moveStop(" + i + ",-1)'>↑</button>" +
+        "<button class='btn-sm' onclick='moveStop(" + i + ",1)'>↓</button>" +
+        "<button class='btn-sm btn-del' onclick='removeStop(" + i + ")'>✕</button>" +
+      "</div></div>";
   }
+  listEl.innerHTML = html;
 }
 
 function addStop() {
-  const type = document.getElementById('stopType').value;
-  const name = document.getElementById('stopName').value.trim();
-  const note = document.getElementById('stopNote').value.trim();
-  if (!name) { alert('請輸入地點名稱！'); return; }
-  stops.push({ type, name, note });
-  document.getElementById('stopName').value = '';
-  document.getElementById('stopNote').value = '';
-  saveAndRender();
+  var type = document.getElementById("stopType").value;
+  var name = document.getElementById("stopName").value.trim();
+  var note = document.getElementById("stopNote").value.trim();
+  if (!name) { alert("請輸入地點名稱"); return; }
+  stops.push({ type: type, name: name, note: note });
+  document.getElementById("stopName").value = "";
+  document.getElementById("stopNote").value = "";
+  render();
 }
 
 function moveStop(idx, dir) {
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= stops.length) return;
-  [stops[idx], stops[newIdx]] = [stops[newIdx], stops[idx]];
-  saveAndRender();
+  var next = idx + dir;
+  if (next < 0 || next >= stops.length) return;
+  var tmp = stops[idx];
+  stops[idx] = stops[next];
+  stops[next] = tmp;
+  render();
 }
 
 function removeStop(idx) {
   stops.splice(idx, 1);
-  saveAndRender();
+  render();
 }
 
 function clearAll() {
-  if (stops.length === 0) return;
-  if (confirm('確定要清空目前行程嗎？')) {
-    stops = [];
-    saveAndRender();
-  }
+  stops = [];
+  render();
 }
 
-function getMapsUrl() {
 function getMapsUrl() {
   var dest = encodeURIComponent(stops[stops.length - 1].name);
   var url = "https://google.com" + dest + "&travelmode=driving";
   if (stops.length > 1) {
-    var wp = stops.slice(0, stops.length - 1).map(function(s) {
-      return encodeURIComponent(s.name);
-    }).join("|");
-    url = url + "&waypoints=" + wp;
+    var wps = [];
+    for (var i = 0; i < stops.length - 1; i++) {
+      wps.push(encodeURIComponent(stops[i].name));
+    }
+    url += "&waypoints=" + wps.join("|");
   }
   return url;
 }
 
 function launchGoogleMaps() {
-  if (stops.length === 0) { alert("請先點上方按鈕智能生成路線！"); return; }
+  if (stops.length === 0) { alert("請先點擊智能生成路線！"); return; }
   window.open(getMapsUrl(), "_blank");
 }
 
 function copyToLine() {
-  if (stops.length === 0) { alert("請先生成行程再複製！"); return; }
-  var textList = stops.map(function(s, i) {
-    var icon = (s.type === "camp") ? "⛺" : "📍";
-    return (i + 1) + ". " + icon + " " + s.name + "\n   " + s.note;
-  }).join("\n");
-  var fullMsg = "🚐【露營車智能旅遊與車泊路線】\n\n" + textList + "\n\n🗺️ 手機一鍵多點導航連結：\n" + getMapsUrl();
-  navigator.clipboard.writeText(fullMsg).then(function() {
-    alert("✅ 已複製完整行程與 Google 地圖一鍵導航網址！\n現在可以直接貼到手機 LINE 傳給自己，上車點連結就能導航！");
-  });
+  if (stops.length === 0) { alert("請先生成行程！"); return; }
+  var lines = ["🚐【露營車智能路線】"];
+  for (var i = 0; i < stops.length; i++) {
+    lines.push((i + 1) + ". " + stops[i].name + " (" + stops[i].note + ")");
+  }
+  lines.push("\n🗺️ 一鍵導航：\n" + getMapsUrl());
+  navigator.clipboard.writeText(lines.join("\n"));
+  alert("✅ 已複製完整路線與導航連結，可直接貼上 LINE！");
 }
+
+render();
+</script>
+</body>
+</html>
