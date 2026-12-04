@@ -272,30 +272,31 @@ function clearAll() {
 }
 
 function getMapsUrl() {
-  const dest = encodeURIComponent(stops[stops.length - 1].name);
-  let url = `https://google.com{dest}&travelmode=driving`;
+function getMapsUrl() {
+  var dest = encodeURIComponent(stops[stops.length - 1].name);
+  var url = "https://google.com" + dest + "&travelmode=driving";
   if (stops.length > 1) {
-    const waypoints = stops.slice(0, stops.length - 1).map(s => encodeURIComponent(s.name)).join('|');
-    url += `&waypoints=${waypoints}`;
+    var wp = stops.slice(0, stops.length - 1).map(function(s) {
+      return encodeURIComponent(s.name);
+    }).join("|");
+    url = url + "&waypoints=" + wp;
   }
   return url;
 }
 
 function launchGoogleMaps() {
-  if (stops.length === 0) { alert('請先點上方按鈕智能生成路線！'); return; }
-  window.open(getMapsUrl(), '_blank');
+  if (stops.length === 0) { alert("請先點上方按鈕智能生成路線！"); return; }
+  window.open(getMapsUrl(), "_blank");
 }
 
 function copyToLine() {
-  if (stops.length === 0) { alert('請先生成行程再複製！'); return; }
-  const textList = stops.map((s, i) => `${i + 1}. ${s.type === 'camp' ? '⛺' : '📍'} ${s.name}\n   ${s.note}`).join('\n');
-  const fullMsg = `🚐【露營車智能旅遊與車泊路線】\n\n${textList}\n\n🗺️ 手機一鍵多點導航連結：\n${getMapsUrl()}`;
-  navigator.clipboard.writeText(fullMsg).then(() => {
-    alert('✅ 已複製完整行程與 Google 地圖一鍵導航網址！\n現在可以直接貼到手機 LINE 傳給自己，上車點連結就能導航！');
+  if (stops.length === 0) { alert("請先生成行程再複製！"); return; }
+  var textList = stops.map(function(s, i) {
+    var icon = (s.type === "camp") ? "⛺" : "📍";
+    return (i + 1) + ". " + icon + " " + s.name + "\n   " + s.note;
+  }).join("\n");
+  var fullMsg = "🚐【露營車智能旅遊與車泊路線】\n\n" + textList + "\n\n🗺️ 手機一鍵多點導航連結：\n" + getMapsUrl();
+  navigator.clipboard.writeText(fullMsg).then(function() {
+    alert("✅ 已複製完整行程與 Google 地圖一鍵導航網址！\n現在可以直接貼到手機 LINE 傳給自己，上車點連結就能導航！");
   });
 }
-
-saveAndRender();
-</script>
-</body>
-</html>
